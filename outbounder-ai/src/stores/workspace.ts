@@ -117,6 +117,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       .single()
 
     if (error) throw error
+
+    // Send invitation email (implement with Supabase Edge Functions or external service)
+    // await sendInvitationEmail(data)
+
     return data
   }
 

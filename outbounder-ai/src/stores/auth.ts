@@ -50,25 +50,6 @@ export const useAuthStore = defineStore('auth', () => {
 
     if (!error && data) {
       profile.value = data
-    } else if (error && error.code === 'PGRST116') {
-      // Profile doesn't exist, create it
-      await createProfile()
-    }
-  }
-
-  async function createProfile() {
-    if (!user.value) return
-
-    const { error } = await supabase
-      .from('profiles')
-      .insert({
-        id: user.value.id,
-        email: user.value.email!,
-        full_name: user.value.user_metadata?.full_name || user.value.email!.split('@')[0],
-      })
-
-    if (!error) {
-      await fetchProfile()
     }
   }
 
@@ -92,6 +73,20 @@ export const useAuthStore = defineStore('auth', () => {
     })
 
     if (error) throw error
+
+    // Create profile
+    if (data.user) {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: data.user.id,
+          email: data.user.email,
+          full_name: fullName,
+        })
+
+      if (profileError) throw profileError
+    }
+
     return data
   }
 
@@ -102,11 +97,6 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
     session.value = null
     profile.value = null
-  }
-
-  async function resetPassword(email: string) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email)
-    if (error) throw error
   }
 
   return {
@@ -120,6 +110,5 @@ export const useAuthStore = defineStore('auth', () => {
     signIn,
     signUp,
     signOut,
-    resetPassword,
   }
 })
